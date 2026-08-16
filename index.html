@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>SMQS Block · Economato</title>
+<style>
+:root{--bg:#f4f7fa;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--pri:#0f766e;--red:#b91c1c;--amber:#b45309;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:linear-gradient(135deg,#0f172a,#0f766e);color:#fff;padding:18px 14px;position:sticky;top:0;z-index:20}
+.wrap{max-width:1100px;margin:auto}h1{margin:0;font-size:26px}.sub{margin-top:4px;font-weight:700;opacity:.9}
+main{max-width:1100px;margin:14px auto;padding:0 12px 80px}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.room{border:0;border-radius:13px;padding:12px;background:#e2e8f0;font-weight:900}.room.active{background:var(--pri);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:11px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted);font-weight:800}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,.btn{border:0;border-radius:11px;padding:10px 12px;font-weight:900}.primary{background:var(--pri);color:#fff}.secondary{background:#e2e8f0;color:#1e293b}.danger{background:#fee2e2;color:#991b1b}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.form-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.form-title h2{margin:0;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.full{grid-column:1/-1}
+label{display:block;font-size:12px;font-weight:900;margin:10px 0 4px}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.hidden{display:none!important}
+.search{margin-bottom:10px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#475569;margin-bottom:10px}.legend span{display:flex;gap:5px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;display:inline-block}.red{background:#dc2626}.yellow{background:#f59e0b}.green{background:#16a34a}
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}table{width:100%;border-collapse:collapse;min-width:1120px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{font-size:11px;color:var(--muted);text-transform:uppercase;white-space:nowrap}.badge{padding:4px 7px;border-radius:999px;font-size:11px;font-weight:900}.low{background:#ffedd5;color:#9a3412}.ok{background:#dcfce7;color:#166534}.sem{display:flex;align-items:center;gap:5px;font-weight:900;white-space:nowrap}.order{color:#991b1b;font-weight:900}.actions{display:flex;gap:5px}.small{padding:6px 8px;font-size:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.45}.status{font-size:12px;font-weight:800;color:#166534;margin-bottom:10px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0f172a;color:#fff;text-align:center;padding:11px;font-size:12px}
+@media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>SMQS Block</h1><div class="sub">Economato · Control de medicamentos</div></div></header>
+<main>
+<div class="status" id="status">Aplicación lista.</div>
+
+<div class="rooms">
+<button class="room active" data-room="Sala 3">Sala 3</button>
+<button class="room" data-room="Sala 2">Sala 2</button>
+<button class="room" data-room="Ceqart">Ceqart</button>
+</div>
+
+<div class="stats">
+<div class="stat"><b id="stTotal">0</b><span>Medicamentos</span></div>
+<div class="stat"><b id="stLow">0</b><span>Stock bajo</span></div>
+<div class="stat"><b id="stExp">0</b><span>Vencidos / ≤30 días</span></div>
+<div class="stat"><b id="stOrder">0</b><span>Unidades a pedir</span></div>
+</div>
+
+<div class="toolbar">
+<button class="primary" id="showForm">+ Agregar medicamento</button>
+<button class="secondary" id="printBtn">📄 PDF / Imprimir</button>
+<button class="secondary" id="shareBtn">↗️ Compartir resumen</button>
+<button class="secondary" id="backupBtn">⬇️ Copia de seguridad</button>
+<label class="btn secondary" for="restoreFile">⬆️ Restaurar</label>
+<input id="restoreFile" type="file" accept=".json,application/json" hidden>
+</div>
+
+<section class="card hidden" id="formCard">
+<div class="form-title"><h2 id="formTitle">Agregar medicamento</h2><button class="secondary small" id="closeForm" type="button">Cerrar</button></div>
+<form id="medForm">
+<input type="hidden" id="editId">
+<div class="grid">
+<div class="full"><label>Medicamento</label><input id="name" required></div>
+<div><label>Lote</label><input id="lot"></div>
+<div><label>Proveedor</label><input id="supplier"></div>
+<div class="full"><label>Ubicación física</label><input id="location" placeholder="Ej.: Armario A · Estante 2"></div>
+<div><label>Cantidad actual</label><input id="qty" type="number" min="0" step="1" value="0" required></div>
+<div><label>Stock mínimo</label><input id="minStock" type="number" min="0" step="1" value="0" required></div>
+<div><label>Consumo mensual</label><input id="monthlyUse" type="number" min="0" step="1" value="0" required></div>
+<div><label>Vencimiento</label><input id="expiry" type="date" required></div>
+</div>
+<div class="form-actions"><button class="secondary" type="button" id="cancelEdit">Cancelar</button><button class="primary" type="submit">Guardar medicamento</button></div>
+</form>
+</section>
+
+<section class="card">
+<input class="search" id="search" type="search" placeholder="Buscar medicamento, lote, proveedor o ubicación…">
+<div class="legend"><span><i class="dot red"></i> vencido o ≤30 días</span><span><i class="dot yellow"></i> 31–90 días</span><span><i class="dot green"></i> >90 días</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Medicamento</th><th>Lote</th><th>Proveedor</th><th>Ubicación</th><th>Cant.</th><th>Stock mín.</th><th>Consumo/mes</th><th>Vencimiento</th><th>Semáforo</th><th>Pedido</th><th>Acciones</th></tr></thead>
+<tbody id="tbody"></tbody></table><div class="note" id="empty">No hay medicamentos cargados en esta sala.</div></div>
+<div class="note">Pedido sugerido = consumo mensual + stock mínimo − cantidad actual, con mínimo 0. Los datos quedan guardados en este navegador.</div>
+</section>
+</main>
+<footer>© <span id="year"></span> Miguel Rodriguez · Derechos reservados</footer>
+
+<script>
+(function(){
+'use strict';
+const KEY='SMQS_ECONOMATO_V4';
+const ROOMS=['Sala 3','Sala 2','Ceqart'];
+let room='Sala 3';
+let data={};
+ROOMS.forEach(r=>data[r]=[]);
+try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(saved && typeof saved==='object') ROOMS.forEach(r=>data[r]=Array.isArray(saved[r])?saved[r]:[]);
+}catch(e){}
+
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const fmt=s=>{if(!s)return'';const a=s.split('-');return a.length===3?`${a[2]}/${a[1]}/${a[0]}`:s};
+function days(s){if(!s)return Infinity;const t=new Date();t.setHours(0,0,0,0);return Math.ceil((new Date(s+'T00:00:00')-t)/86400000)}
+function expState(x){const d=days(x.expiry);if(d<0)return['Vencido','red'];if(d<=30)return[`${d} días`,'red'];if(d<=90)return[`${d} días`,'yellow'];return[`${d} días`,'green']}
+function order(x){return Math.max(0,Number(x.monthlyUse||0)+Number(x.minStock||0)-Number(x.qty||0))}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));$('status').textContent='✓ Cambios guardados en este navegador.'}
+function showForm(edit=false){$('formCard').classList.remove('hidden');if(!edit){$('formTitle').textContent='Agregar medicamento · '+room;$('medForm').reset();$('editId').value='';$('qty').value=0;$('minStock').value=0;$('monthlyUse').value=0}window.scrollTo({top:$('formCard').offsetTop-80,behavior:'smooth'})}
+function hideForm(){$('formCard').classList.add('hidden');$('medForm').reset();$('editId').value=''}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const all=data[room];
+ const items=all.filter(x=>[x.name,x.lot,x.supplier,x.location].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
+ $('tbody').innerHTML='';
+ items.forEach(x=>{
+   const [el,ec]=expState(x), low=Number(x.qty)<=Number(x.minStock), ord=order(x);
+   const tr=document.createElement('tr');
+   tr.innerHTML=`<td><b>${esc(x.name)}</b></td><td>${esc(x.lot||'—')}</td><td>${esc(x.supplier||'—')}</td><td>${esc(x.location||'—')}</td><td>${x.qty} <span class="badge ${low?'low':'ok'}">${low?'Bajo':'OK'}</span></td><td>${x.minStock}</td><td>${x.monthlyUse}</td><td>${fmt(x.expiry)}</td><td><span class="sem"><i class="dot ${ec}"></i>${el}</span></td><td class="${ord?'order':''}">${ord}</td><td class="actions"><button class="secondary small" data-edit="${x.id}">Editar</button><button class="danger small" data-del="${x.id}">Borrar</button></td>`;
+   $('tbody').appendChild(tr);
+ });
+ $('empty').style.display=items.length?'none':'block';
+ $('stTotal').textContent=all.length;
+ $('stLow').textContent=all.filter(x=>Number(x.qty)<=Number(x.minStock)).length;
+ $('stExp').textContent=all.filter(x=>days(x.expiry)<=30).length;
+ $('stOrder').textContent=all.reduce((s,x)=>s+order(x),0);
+}
+function editItem(id){
+ const x=data[room].find(v=>v.id===id);if(!x)return;
+ $('formTitle').textContent='Editar medicamento · '+room;
+ $('editId').value=x.id;$('name').value=x.name;$('lot').value=x.lot||'';$('supplier').value=x.supplier||'';$('location').value=x.location||'';$('qty').value=x.qty;$('minStock').value=x.minStock;$('monthlyUse').value=x.monthlyUse;$('expiry').value=x.expiry;
+ showForm(true);
+}
+function deleteItem(id){
+ const x=data[room].find(v=>v.id===id);if(!x)return;
+ if(confirm('¿Borrar "'+x.name+'" de '+room+'?')){data[room]=data[room].filter(v=>v.id!==id);persist();render()}
+}
+$('medForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const id=$('editId').value;
+ const item={id:id||uid(),name:$('name').value.trim(),lot:$('lot').value.trim(),supplier:$('supplier').value.trim(),location:$('location').value.trim(),qty:Number($('qty').value),minStock:Number($('minStock').value),monthlyUse:Number($('monthlyUse').value),expiry:$('expiry').value};
+ if(!item.name){alert('Ingrese el nombre del medicamento.');return}
+ if(id){const i=data[room].findIndex(v=>v.id===id);if(i>=0)data[room][i]=item}else data[room].push(item);
+ persist();hideForm();render();
+});
+document.querySelectorAll('.room').forEach(b=>b.addEventListener('click',()=>{room=b.dataset.room;document.querySelectorAll('.room').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('search').value='';hideForm();render()}));
+$('showForm').addEventListener('click',()=>showForm(false));
+$('closeForm').addEventListener('click',hideForm);
+$('cancelEdit').addEventListener('click',hideForm);
+$('search').addEventListener('input',render);
+$('tbody').addEventListener('click',e=>{const eb=e.target.closest('[data-edit]');const db=e.target.closest('[data-del]');if(eb)editItem(eb.dataset.edit);if(db)deleteItem(db.dataset.del)});
+$('backupBtn').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({app:'SMQS Economato',version:4,date:new Date().toISOString(),data},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SMQS_Economato_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$('restoreFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const obj=JSON.parse(await f.text());const d=obj.data||obj;if(!ROOMS.every(r=>Array.isArray(d[r])))throw new Error();if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){ROOMS.forEach(r=>data[r]=d[r]);persist();render();alert('Copia restaurada.')}}catch(err){alert('Archivo de copia no válido.')}e.target.value='';
+});
+$('shareBtn').addEventListener('click',async()=>{
+ const list=data[room].slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
+ let text=`SMQS Block · Economato · ${room}\nFecha: ${new Date().toLocaleDateString('es-UY')}\n\n`;
+ text+=list.length?list.map(x=>`${x.name}: ${x.qty} un. | mín ${x.minStock} | vence ${fmt(x.expiry)} | pedir ${order(x)}`).join('\n'):'Sin medicamentos cargados.';
+ text+='\n\nMiguel Rodriguez · Derechos reservados';
+ try{if(navigator.share){await navigator.share({title:'SMQS '+room,text});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);alert('Resumen copiado. Péguelo en WhatsApp.')}catch(e){alert(text)}
+});
+$('printBtn').addEventListener('click',()=>{
+ const list=data[room].slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
+ const rows=list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.lot||'')}</td><td>${esc(x.supplier||'')}</td><td>${esc(x.location||'')}</td><td>${x.qty}</td><td>${x.minStock}</td><td>${x.monthlyUse}</td><td>${fmt(x.expiry)}</td><td>${expState(x)[0]}</td><td>${order(x)}</td></tr>`).join('')||'<tr><td colspan="10">Sin medicamentos cargados.</td></tr>';
+ const w=window.open('','_blank');if(!w){alert('Permita ventanas emergentes para generar el PDF.');return}
+ const now=new Date();
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>SMQS ${room}</title><style>@page{size:landscape;margin:10mm}body{font-family:Arial,sans-serif;margin:20px;color:#111}h1{margin:0;font-size:22px}h2{margin:4px 0}.date{font-size:11px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #bbb;padding:5px;text-align:left}th{background:#eee}.foot{font-size:10px;margin-top:10px}</style></head><body><h1>SMQS Block</h1><h2>Economato · ${room}</h2><div class="date">Fecha del PDF: ${now.toLocaleDateString('es-UY')} ${now.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})}</div><table><thead><tr><th>Medicamento</th><th>Lote</th><th>Proveedor</th><th>Ubicación</th><th>Cant.</th><th>Stock mín.</th><th>Consumo/mes</th><th>Vencimiento</th><th>Estado</th><th>Pedido</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">© ${now.getFullYear()} Miguel Rodriguez · Derechos reservados</div><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+ w.document.close();
+});
+$('year').textContent=new Date().getFullYear();
+render();
+})();
+</script>
+</body>
+</html>
